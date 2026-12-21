@@ -18,6 +18,8 @@
 #include <nanobind/stl/tuple.h>
 #include <nanobind/stl/function.h>
 
+#include "cgalpy/aos2/arrangement_on_surface_2_values.hpp"
+
 #include <CGAL/Arr_overlay_2.h>
 #include <CGAL/Arr_vertical_decomposition_2.h>
 #include <CGAL/Arr_naive_point_location.h>
