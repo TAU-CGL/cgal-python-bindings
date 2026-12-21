@@ -1,7 +1,7 @@
 # Author(s): Utkarsh Khajuria <utkarshkhajuria55@gmail.com>
 
 if(NOT SURFACE_MESH_APPROXIMATION_OPTIONS_FILE_INCLUDED)
-set(SURFACE_MESH_APPROXIMATION_OPTIONS_FILE_INCLUDED)
+set(SURFACE_MESH_APPROXIMATION_OPTIONS_FILE_INCLUDED TRUE)
 
 function(select_surface_mesh_approximation)
   select_polygonal_mesh()

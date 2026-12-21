@@ -1,7 +1,7 @@
 # Author(s): Utkarsh Khajuria <utkarshkhajuria55@gmail.com>
 
 if(NOT SURFACE_MESH_SIMPLIFICATION_OPTIONS_FILE_INCLUDED)
-set(SURFACE_MESH_SIMPLIFICATION_OPTIONS_FILE_INCLUDED)
+set(SURFACE_MESH_SIMPLIFICATION_OPTIONS_FILE_INCLUDED TRUE)
 
 function(select_surface_mesh_simplification)
   select_polygonal_mesh()
