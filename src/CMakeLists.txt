@@ -58,7 +58,8 @@ endif ()
 
 # Find required Python library
 if (SKBUILD)
-    find_package(Python COMPONENTS Interpreter Development.Module REQUIRED)
+    find_package(Python REQUIRED COMPONENTS Interpreter Development.Module
+                 OPTIONAL_COMPONENTS Development.SABIModule)
     if (MSVC)
         # MSVC needs a little extra help finding the Python library
         find_package(PythonInterp)
