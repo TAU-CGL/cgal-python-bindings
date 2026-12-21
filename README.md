@@ -42,6 +42,21 @@ of different CGAL templates, or several libraries (which can be
 used concurrently), such that distinct libraries contain different
 instances of the same template.
 
+## Using arrangement records safely
+
+In `Aos2`, Python objects for vertices, halfedges and faces refer to records
+owned by the arrangement. Keeping the arrangement alive does not preserve
+a record that an edit removes. **Accessing a removed record can crash Python.**
+
+For example, after `Aos2.remove_edge(arr, h)`, do not use `h` or its twin.
+After `arr.clear()` or `arr.assign(other)`, discard references and iterators
+from the previous contents of `arr`. This includes references saved in a
+Python list. If you need a value later, copy it into an independent Python
+value before editing.
+
+Finish iterating before modifying the arrangement. Start a new traversal
+after the edit to obtain current records.
+
 ## Installing
 
 There are two ways to build & install the bindings.

@@ -905,15 +905,30 @@ void export_aos(py::module_& m) {
   add_iterator<Ufci, Ufci, const Face&>("Unbounded_face_iterator", aos_c);
 
   aos_c.def("vertices", &cgalpy::aos2::vertices, py::keep_alive<0, 1>(),
-            "Return an iterator over the arrangement vertices.")
+            "Return an iterator over the arrangement vertices. "
+            "The iterator yields references to arrangement records. "
+            "Finish iterating before editing the arrangement. Accessing a "
+            "removed record can crash Python.")
     .def("halfedges", &cgalpy::aos2::halfedges, py::keep_alive<0, 1>(),
-         "Return an iterator over the arrangement halfedges.")
+         "Return an iterator over the arrangement halfedges. "
+         "The iterator yields references to arrangement records. "
+         "Finish iterating before editing the arrangement. Accessing a "
+         "removed record can crash Python.")
     .def("edges", &cgalpy::aos2::edges, py::keep_alive<0, 1>(),
-         "Return an iterator over the arrangement edges.")
+         "Return an iterator over the arrangement edges. "
+         "The iterator yields references to arrangement records. "
+         "Finish iterating before editing the arrangement. Accessing a "
+         "removed record can crash Python.")
     .def("faces", &cgalpy::aos2::faces, py::keep_alive<0, 1>(),
-         "Return an iterator over the arrangement faces.")
+         "Return an iterator over the arrangement faces. "
+         "The iterator yields references to arrangement records. "
+         "Finish iterating before editing the arrangement. Accessing a "
+         "removed record can crash Python.")
     .def("unbounded_faces", &cgalpy::aos2::unbounded_faces, py::keep_alive<0, 1>(),
-         "Return an iterator over the arrangement unbounded faces.");
+         "Return an iterator over the arrangement unbounded faces. "
+         "The iterator yields references to arrangement records. "
+         "Finish iterating before editing the arrangement. Accessing a "
+         "removed record can crash Python.");
 
   export_vertex(aos_c);
   export_halfedge(aos_c);
