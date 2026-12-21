@@ -21,7 +21,7 @@ if(NOT CGALPY_KERNEL_NAME)
   set(CGALPY_KERNEL_NAME "epec" CACHE STRING "The kernel to use")
   set(CGALPY_KERNEL ${CGALPY_KERNEL_EPEC} CACHE INTERNAL "")
 endif()
-set_property(CACHE CGALPY_KERNEL_NAME PROPERTY STRINGS epic epec epecWithSqrt filteredSimpleCartesianDouble filteredSimpleCartesianLazyGmpq cartesianCoreRational)
+set_property(CACHE CGALPY_KERNEL_NAME PROPERTY STRINGS ${CGALPY_KERNEL_NAMES})
 
 # Selection
 function(select_kernel_intersection)
