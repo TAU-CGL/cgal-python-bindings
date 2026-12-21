@@ -8,7 +8,10 @@
 //            Efi Fogel          <efifogel@gmail.com>
 //            Utkarsh Khajuria   <utkarshkhajuria55@gmail.com>
 
+#include <algorithm>
 #include <cstdint>
+#include <initializer_list>
+#include <string>
 #include <iterator>
 
 #include <nanobind/nanobind.h>
@@ -58,6 +61,23 @@ namespace py = nanobind;
 
 namespace psp {
 
+//! Reject unsupported keys before forwarding named parameters to CGAL.
+static void validate_parameter_names(
+  const py::dict& params,
+  std::initializer_list<const char*> supported)
+{
+  for (const auto& item : params) {
+    if (!py::isinstance<py::str>(item.first))
+      throw py::type_error("Named parameter keys must be strings");
+
+    const auto key = py::cast<std::string>(item.first);
+    if (std::find(supported.begin(), supported.end(), key) == supported.end()) {
+      const auto message = "Unknown named parameter: '" + key + "'";
+      throw py::type_error(message.c_str());
+    }
+  }
+}
+
 /*! A class template that wraps the function template
  * PMP::read_points()
  */
@@ -93,6 +113,7 @@ auto read_points(const std::string& fname,
 
 //! Convert an optional Python progress callback to the CGAL callback type.
 std::function<bool(double)> make_progress_callback(const py::dict& params) {
+  validate_parameter_names(params, {"callback"});
   if (! params.contains("callback")) return {};
 
   py::handle callback = params["callback"];
@@ -248,6 +269,7 @@ template <typename Point_3>
 auto grid_simplify_point_set(std::vector<Point_3> points,
                              const double epsilon,
                              const py::dict& params = py::dict()) {
+  validate_parameter_names(params, {"min_points_per_cell"});
   const unsigned int min_points_per_cell =
     params.contains("min_points_per_cell") ?
     py::cast<unsigned int>(params["min_points_per_cell"]) : 1;
@@ -354,6 +376,8 @@ template <typename Point_3>
 auto remove_outliers(std::vector<Point_3> points,
                      const unsigned int k,
                      const py::dict& params = py::dict()) {
+  validate_parameter_names(params, {"neighbor_radius", "threshold_percent",
+                                    "threshold_distance"});
   using FT = typename Kernel::FT;
   const FT neighbor_radius =
     params.contains("neighbor_radius") ?
@@ -573,6 +597,7 @@ auto grid_simplify_point_set_with_normals(
   std::vector<std::pair<Point_3, Vector_3>> points,
   const double epsilon,
   const py::dict& params = py::dict()) {
+  validate_parameter_names(params, {"min_points_per_cell"});
   using PointNormalPair = std::pair<Point_3, Vector_3>;
   using Point_map = CGAL::First_of_pair_property_map<PointNormalPair>;
 
@@ -672,6 +697,7 @@ template <typename Point_3, typename Vector_3>
 auto jet_estimate_normals(std::vector<std::pair<Point_3, Vector_3>> points,
                           const unsigned int k,
                           const py::dict& params = py::dict()) {
+  validate_parameter_names(params, {"neighbor_radius", "degree_fitting"});
   using FT = typename Kernel::FT;
   using PointNormalPair = std::pair<Point_3, Vector_3>;
   using Point_map = CGAL::First_of_pair_property_map<PointNormalPair>;
@@ -879,14 +905,27 @@ bool vcm_is_on_feature_edge(std::array<FT, 6> cov,
   return CGAL::vcm_is_on_feature_edge(cov, threshold);
 }
 
+//! Extract the output precision, preserving the existing default.
+static int get_stream_precision(const py::dict& params)
+{
+  validate_parameter_names(params, {"stream_precision"});
+  if (!params.contains("stream_precision")) return 17;
+
+  int precision;
+  if (!py::try_cast(params["stream_precision"], precision))
+    throw py::type_error("Named parameter 'stream_precision' must be an int.");
+
+  return precision;
+}
+
 //! Write a point range to a file.
 template <typename Point_3>
 bool write_points(const std::string& fname,
                   const std::vector<Point_3>& points,
                   const py::dict& params = py::dict()) {
-  (void) params;
+  const int precision = get_stream_precision(params);
   return CGAL::IO::write_points(fname, points,
-                                CGAL::parameters::stream_precision(17));
+                                CGAL::parameters::stream_precision(precision));
 }
 
 //!
@@ -905,7 +944,7 @@ bool write_points_with_normals(
   const std::string& fname,
   const std::vector<std::pair<Point_3, Vector_3>>& points,
   const py::dict& params = py::dict()) {
-  (void) params;
+  const int precision = get_stream_precision(params);
   using PointNormalPair = std::pair<Point_3, Vector_3>;
   using Point_map = CGAL::First_of_pair_property_map<PointNormalPair>;
   using Normal_map = CGAL::Second_of_pair_property_map<PointNormalPair>;
@@ -914,7 +953,7 @@ bool write_points_with_normals(
     (fname, points,
      CGAL::parameters::point_map(Point_map())
      .normal_map(Normal_map())
-     .stream_precision(17));
+     .stream_precision(precision));
 }
 
 //!
@@ -2403,24 +2442,28 @@ void export_point_set_processing(py::module_& m) {
   m.def("write_points",
         &psp::write_points<Point_3>,
         py::arg("fname"), py::arg("points"), py::arg("params") = py::dict(),
-        "Writes a point range to a file.");
+        "Writes a point range to a file. "
+        "The optional stream_precision parameter controls ASCII output precision (default: 17).");
 
   m.def("write_points",
         &psp::write_points_np<Point_3>,
         py::arg("fname"), py::arg("points"), py::arg("params") = py::dict(),
         "Writes a NumPy-style float64 point array with shape (N, 3) "
-        "to a point-set file.");
+        "to a point-set file. "
+        "The optional stream_precision parameter controls ASCII output precision (default: 17).");
 
   m.def("write_points_with_normals",
         &psp::write_points_with_normals<Point_3, Vector_3>,
         py::arg("fname"), py::arg("points"), py::arg("params") = py::dict(),
-        "Writes points with normals to a file.");
+        "Writes points with normals to a file. "
+        "The optional stream_precision parameter controls ASCII output precision (default: 17).");
   m.def("write_points_with_normals",
         &psp::write_points_with_normals_np<Point_3, Vector_3>,
         py::arg("fname"), py::arg("points"), py::arg("normals"),
         py::arg("params") = py::dict(),
         "Writes NumPy-style float64 point and normal arrays with shape (N, 3) "
-        "to a point-set file.");
+        "to a point-set file. "
+        "The optional stream_precision parameter controls ASCII output precision (default: 17).");
 
 
   m.def("bilateral_smooth_point_set",
