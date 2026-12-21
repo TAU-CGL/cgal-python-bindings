@@ -5,6 +5,7 @@
 import os
 import sys
 import importlib
+import tempfile
 import string
 from arr_print import *
 
@@ -42,14 +43,10 @@ print('  V = {} (plus {} at infinity),  E = {},  F = {} ({} unbounded)'.
              arr1.number_of_unbounded_faces()))
 
 # Write the arrangement to a file.
-out_file = open("arr_ex_io_unbounded.dat", 'w')
-out_file.write(str(arr1))
-out_file.close()
-
-# Read the arrangement from the file.
-in_file = open("arr_ex_io_unbounded.dat", 'r')
-arr2 = Arrangement(in_file.read())
-in_file.close()
+with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as stream:
+  stream.write(str(arr1))
+  stream.seek(0)
+  arr2 = Arrangement(stream.read())
 
 print('Reading an arrangement of size:')
 print('  V = {} (plus {} at infinity),  E = {},  F = {} ({} unbounded)'.

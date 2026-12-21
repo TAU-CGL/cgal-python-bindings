@@ -5,6 +5,7 @@
 import os
 import sys
 import importlib
+import tempfile
 from construct_segment_arrangement import *
 from arr_print import *
 
@@ -22,14 +23,10 @@ print("Writing")
 print_arrangement_size(arr1)
 
 # Write the arrangement to a file.
-out_file = open("arr_ex_io.dat", 'w')
-out_file.write(str(arr1))
-out_file.close()
-
-# Read the arrangement from the file.
-in_file = open("arr_ex_io.dat", 'r')
-arr2 = Arrangement(in_file.read())
-in_file.close()
+with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as stream:
+  stream.write(str(arr1))
+  stream.seek(0)
+  arr2 = Arrangement(stream.read())
 
 print("Reading")
 print_arrangement_size(arr2)

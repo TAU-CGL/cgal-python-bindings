@@ -5,6 +5,7 @@
 import os
 import sys
 import importlib
+import tempfile
 from enum import Enum
 from arr_print import *
 
@@ -72,17 +73,10 @@ for f in arr.faces():
   f.set_data(boundary_size)
 
 # Write the arrangement to a file.
-out_file = open("arr_ex_dcel_io.dat", 'w')
-out_file.write(str(arr))
-out_file.close()
-
-# Formatter formatter
-# CGAL::IO::write(arr, out_file, formatter)
-
-# Read the arrangement from the file.
-in_file = open("arr_ex_dcel_io.dat", 'r')
-arr2 = Arrangement(in_file.read())
-in_file.close()
+with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as stream:
+  stream.write(str(arr))
+  stream.seek(0)
+  arr2 = Arrangement(stream.read())
 
 print("The arrangement vertices:")
 
