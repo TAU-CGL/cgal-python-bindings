@@ -25,7 +25,11 @@ namespace bvr {
 template <int id> struct Ds_params {};
 
 template <> struct Ds_params<CGALPY_BVR_AOS_2_DATA_STRUCTURE> {
+#if CGALPY_AOS2_GEOMETRY_TRAITS == CGALPY_AOS2_GEODESIC_ARC_ON_SPHERE_GEOMETRY_TRAITS
+  using Ds = aos2::Arrangement_on_surface_2;
+#else
   using Ds = aos2::Arrangement_2;
+#endif
   using Vertex_descriptor = aos2::Vertex_const_handle;
   using Edge_descriptor = aos2::Halfedge_const_handle;
   using Face_descriptor = aos2::Face_const_handle;
