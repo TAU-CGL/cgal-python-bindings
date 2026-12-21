@@ -10,6 +10,7 @@
 #ifndef CGALPY_ITERATORS_PY_LIST_FORWARD_ITERATOR_HPP
 #define CGALPY_ITERATORS_PY_LIST_FORWARD_ITERATOR_HPP
 
+#include <cstddef>
 #include <boost/iterator/iterator_facade.hpp>
 
 #include <nanobind/nanobind.h>
@@ -20,22 +21,23 @@ template <typename T>
 struct py_list_forward_iterator :
   boost::iterator_facade<py_list_forward_iterator<T>, T, std::forward_iterator_tag, T> {
 
-  // Default constructor.
-  // Workaround the lack of default constructor for py::detail::fast_iterator.
-  // py_list_forward_iterator() {}
-  py_list_forward_iterator() : m_it(py::list().end()) {}
+  py_list_forward_iterator() = default;
 
   py_list_forward_iterator(const py::list& lst, bool isbegin = true) :
-    m_it((isbegin) ? lst.begin() : lst.end())
+    m_list(lst), m_index(isbegin ? 0 : lst.size())
   {}
 
-  void increment() { ++m_it; }
-  T dereference() const { return py::cast<T>(*m_it); }
+  void increment() { ++m_index; }
+  T dereference() const { return py::cast<T>(m_list[m_index]); }
 
-  bool equal(py_list_forward_iterator<T> const& o) const { return m_it == o.m_it; }
+  bool equal(const py_list_forward_iterator& o) const {
+    return m_list.ptr() == o.m_list.ptr() && m_index == o.m_index;
+  }
 
 private:
-  py::detail::fast_iterator m_it;
+  // Keep the list alive and let iterator copies advance independently.
+  py::object m_list;
+  std::size_t m_index = 0;
 };
 
 #endif

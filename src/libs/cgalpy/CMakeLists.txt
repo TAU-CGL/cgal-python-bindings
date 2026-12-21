@@ -884,6 +884,14 @@ endforeach()
 add_compile_definitions(CGALPY_MODULE_NAME=${CGALPY_LIB_NAME})
 # Add the library target
 nanobind_add_module(CGALPY STABLE_ABI NB_STATIC ${CGALPY_SRC_FILES})
+
+# Older CPython versions recognize .abi3.so but not .abi3-darwin.so.
+if (SKBUILD AND APPLE)
+  get_target_property(_cgalpy_suffix CGALPY SUFFIX)
+  if (_cgalpy_suffix STREQUAL ".abi3-darwin.so")
+    set_target_properties(CGALPY PROPERTIES SUFFIX ".abi3.so")
+  endif ()
+endif ()
 if (MSVC)
   target_compile_options(CGALPY PRIVATE /EHsc)
 endif()
