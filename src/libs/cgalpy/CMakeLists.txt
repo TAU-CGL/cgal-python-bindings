@@ -926,16 +926,15 @@ set_target_properties(CGALPY PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CGALPY_LIB_DI
 #   set_target_properties(CGALPY PROPERTIES BUNDLE ON)
 # endif()
 
+if (TARGET CGAL::Eigen3_support)
+  target_link_libraries(CGALPY PRIVATE CGAL::Eigen3_support)
+endif ()
+
 if (NOT SKBUILD)
   # Currently, linking with CGAL components has no effect as all comoponents of CGAL (e.g.,
   # CGAL::CGAL_Qt6 CGAL::Data are not recognized by Conan.
   # \todo Fix the CGAL installation process of Conan
   target_link_libraries(CGALPY PRIVATE CGAL::Data)
-
-  # EFEF: Only certain packages need Eigen
-  if (TARGET CGAL::Eigen3_support)
-    target_link_libraries(CGALPY PRIVATE CGAL::Eigen3_support)
-  endif ()
 
   # EFEF: Only certain packages need METIS
   find_package(METIS QUIET)
