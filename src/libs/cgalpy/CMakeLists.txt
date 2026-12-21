@@ -874,6 +874,12 @@ endfunction()
 # Generate Ker docstrings even in Kerd-only builds, but do not add Ker to
 # CGALPY_MODULES, because that list also controls module stubs/packages.
 set(CGALPY_DOCSTRING_MODULES ${CGALPY_MODULES})
+
+# Psp uses inline docstrings but needs a generated Python stub.
+if (CGALPY_POINT_SET_PROCESSING_BINDINGS)
+  list(APPEND CGALPY_MODULES Psp)
+endif ()
+
 list(APPEND CGALPY_DOCSTRING_MODULES Ker)
 list(REMOVE_DUPLICATES CGALPY_DOCSTRING_MODULES)
 
