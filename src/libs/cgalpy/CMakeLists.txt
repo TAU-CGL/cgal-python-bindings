@@ -821,7 +821,7 @@ endif ()
 
 configure_file(
     "${CMAKE_SOURCE_DIR}/GetMetadata.cmake.in"
-    "${CMAKE_SOURCE_DIR}/GetMetadata.cmake"
+    "${CMAKE_BINARY_DIR}/GetMetadata.cmake"
     @ONLY
 )
 

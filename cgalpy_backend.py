@@ -16,7 +16,7 @@ The problem this solves:
   1. Intercepting the PEP 517 hooks prepare_metadata_for_build_wheel and build_wheel.
   2. Running a cmake configure pass with the user's --config-settings flags into a
      persistent build/metadata directory. This triggers Conan and configure_file(),
-     writing GetMetadata.cmake into the source root with the correct METADATA_NAME
+     writing GetMetadata.cmake into the metadata build directory with the correct METADATA_NAME
      and METADATA_VERSION baked in.
   3. Reading the name and version from GetMetadata.cmake.
   4. Monkeypatching scikit_build_core.build.metadata.get_standard_metadata to inject
@@ -108,7 +108,7 @@ def _run_cmake_configure(source_dir, config_settings):
     would fail.
 
     The side effect we care about is configure_file() writing GetMetadata.cmake
-    into the source root with METADATA_NAME and METADATA_VERSION baked in.
+    into the metadata build directory with METADATA_NAME and METADATA_VERSION baked in.
     """
     build_dir = os.path.join(source_dir, "build", "metadata")
 
@@ -165,6 +165,11 @@ def _read_metadata_cmake(metadata_cmake, source_dir):
         text=True,
         cwd=source_dir
     )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"GetMetadata.cmake failed with return code {result.returncode}: "
+            f"{result.stderr.strip() or result.stdout.strip()}"
+        )
     name = None
     version = None
     for line in result.stdout.splitlines() + result.stderr.splitlines():
@@ -179,50 +184,21 @@ def _get_cmake_metadata(config_settings=None):
     """
     Orchestrate the cmake configure pass and metadata extraction.
 
-    Fast path: if GetMetadata.cmake already exists (from a prior cmake run or
-    a prior pip install invocation), read it directly without re-running cmake.
-    This avoids re-running Conan unnecessarily.
-
-    Slow path: if GetMetadata.cmake does not exist, run a cmake configure pass
-    to generate it, then read it.
-
-    Returns (name, version), either of which may be None on failure.
-    In that case the placeholders in pyproject.toml are used as fallback.
+    Configure for the current settings instead of reusing metadata from
+    a previous build. Fail before invoking the wheel hook if the name or
+    version cannot be determined.
     """
     source_dir = os.path.dirname(os.path.abspath(__file__))
-    metadata_cmake = os.path.join(source_dir, "GetMetadata.cmake")
+    metadata_cmake = os.path.join(source_dir, "build", "metadata", "GetMetadata.cmake")
 
-    cmake_args_requested = any(
-        key.startswith("cmake.define.")
-        for key in (config_settings or {})
-    )
+    _run_cmake_configure(source_dir, config_settings)
+    if not os.path.isfile(metadata_cmake):
+        raise RuntimeError("CMake did not generate GetMetadata.cmake")
 
-    if cmake_args_requested or not os.path.exists(metadata_cmake):
-        if cmake_args_requested:
-            print(f"[cgalpy_backend] cmake.define settings supplied, running cmake configure...", flush=True)
-        else:
-            print(f"[cgalpy_backend] GetMetadata.cmake not found, running cmake configure...", flush=True)
-        try:
-            _run_cmake_configure(source_dir, config_settings)
-        except Exception as e:
-            print(f"[cgalpy_backend] Warning: cmake configure failed: {e}", flush=True)
-            return None, None
-
-    if not os.path.exists(metadata_cmake):
-        print(
-            f"[cgalpy_backend] Warning: cmake configure succeeded but "
-            f"GetMetadata.cmake was not generated.",
-            flush=True
-        )
-        return None, None
-
-    try:
-        name, version = _read_metadata_cmake(metadata_cmake, source_dir)
-        print(f"[cgalpy_backend] name: {name}, version: {version}", flush=True)
-        return name, version
-    except Exception as e:
-        print(f"[cgalpy_backend] Warning: failed to read GetMetadata.cmake: {e}", flush=True)
-        return None, None
+    name, version = _read_metadata_cmake(metadata_cmake, source_dir)
+    if not name or not version:
+        raise RuntimeError("GetMetadata.cmake must provide both name and version")
+    return name, version
 
 
 # ---------------------------------------------------------------------------
