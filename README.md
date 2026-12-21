@@ -44,38 +44,40 @@ instances of the same template.
 
 ## Installing
 
-There are two ways to build & install the bindings.
-Novice users who may only wish to quickly experiment with the bindings may
-exploit the simple self-compiling build & install mechanism to obtain a single
-library that supports bindings for a large set of instances.
+### Building with pip
 
-All you need to do is:
+Use an isolated Python environment and a C++17 compiler.
+To build and install the bindings directly from GitHub, run
 
-    pip install git+https://bitbucket.org/taucgl/cgal-python-bindings/src/master/
+    python -m pip install git+https://github.com/TAU-CGL/cgal-python-bindings.git
 
-which is short for:
+Alternatively, build from a local checkout.
 
-    git clone https://bitbucket.org/taucgl/cgal-python-bindings.git
-    pip install -e cgal-python-bindings
+    git clone https://github.com/TAU-CGL/cgal-python-bindings.git
+    cd cgal-python-bindings
+    python -m pip install .
 
-This will install a Python module called `CGALPY_epec`.
-From the name, you can guess that this module provides access to
-C++ instances that are based on the EPEC (exact predicate exact construction)
-kernel. While this option is limited (because it generates a binding library
-of a fixed set of C++ instances) you may still change this set and
-the import name accordingly. For example, if you want to obtain a
-library that supports bindings for C++ instances that are based on the EPIC
-(exact predicate inexact construction) kernel, edit the file `setup.py`, which
-resides under the root directory of the clone. In particular, replace `epec`
-with `epic` and, naturally, edit the statement that assigns the
-`CGALPY_CONFIGURATION` variable.
+The pip build uses the backend declared in `pyproject.toml`.
+It uses Conan 2 to resolve dependencies, including CGAL 6.1.1
+as specified in `conanfile.txt`.
 
-If you want to exploit the full power of the bindings, you need to perform
-a few steps. You need to install at least C++17, Python 3.8+,
-[CMake 3.15+](https://cmake.org/install/),
-[nanobind](https://github.com/wjakob/nanobind#dependencies), and
-[CGAL 5.0+](https://doc.cgal.org/latest/Manual/installation.html) before
-attempting to use the bindings.
+The default configuration is defined in `config.cmake`.
+It selects the EPEC kernel and enables fixed library naming.
+The default binding library is named `CGALPY`.
+
+To customize the bindings, review the options in `config.cmake`
+before building from the local checkout.
+
+With fixed naming enabled, different configurations share the same
+distribution name. Use separate virtual environments to keep multiple
+fixed-name configurations installed independently.
+
+### Building directly with CMake
+
+A direct CMake build requires a C++17 compiler, CMake 3.29.6 or
+later, Python, nanobind and a compatible CGAL installation.
+The Python build requirements are declared in `pyproject.toml`.
+Additional dependencies depend on the selected bindings.
 
 ## Building & Running
 
@@ -102,15 +104,15 @@ where,
 
 Assuming you have all dependencies installed, type:
 
-    cmake -C <CGALPY_SRC_DIR>/cmake/tests/release/aos2_epec_fixed_release.cmake <CGALPY_SRC_DIR>
-    make -j4
+    cmake -S <CGALPY_SRC_DIR> -B . -C <CGALPY_SRC_DIR>/cmake/tests/aos2_epec_fixed.cmake -DCMAKE_BUILD_TYPE=Release
+    cmake --build . --parallel 2
     pip install src/libs/cgalpy/dist/*.whl
 
 Then, you should be able to execute the program
 `<CGALPY_SRC_DIR>/src/python_examples/cgalpy_examples/aos2.py`
 where `<CGALPY_SRC_DIR>` is the root of your clone.
 
-The cmake script `<CGALPY_SRC_DIR>/cmake/tests/release/aos2_epec_fixed_release.cmake` sets the flags
+The cmake script `<CGALPY_SRC_DIR>/cmake/tests/aos2_epec_fixed.cmake` sets the flags
 that are needed for the generation of bindings used in the Python script
 `<CGALPY_SRC_DIR>/src/python_examples/cgalpy_examples/aos2.py`. Additional Python example programs that exploit
 the bindings reside under `<CGALPY_SRC_DIR>/src/python_examples/cgalpy_examples`. Naturally, different bindings are
